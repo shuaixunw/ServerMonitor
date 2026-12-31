@@ -1,0 +1,45 @@
+[package]
+name = "server-monitor"
+version = "1.0.0"
+description = "Ultra-lightweight SSH remote server resource monitor (Linux & Windows)"
+authors = ["Shuaixun Wang"]
+license = "MIT"
+repository = "https://github.com/shuaixunw/ServerMonitor"
+edition = "2021"
+
+[lib]
+name = "server_monitor_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+russh = { version = "0.67.1", default-features = false, features = [
+    "ring",
+    "flate2",
+    "cipher-aes-cbc",
+    "cipher-aes-ctr",
+    "cipher-aes-gcm",
+    "kex-dh",
+    "kex-ecdh",
+    "key-ecdsa",
+    "key-rsa",
+    "key-encryption",
+    "hash-sha1",
+] }
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+dirs = "6"
+
+[profile.release]
+panic = "abort"
+codegen-units = 4
+lto = "thin"
+opt-level = "s"
+strip = true

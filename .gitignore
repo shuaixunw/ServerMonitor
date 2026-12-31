@@ -1,0 +1,21 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Built binaries
+*.exe
+*.msi
+*.nsis
+*.dmg
+*.AppImage
+
+# Local environment & editor files
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
