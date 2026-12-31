@@ -1,7 +1,6 @@
 use crate::collectors::{
-    parse_poll_block, parse_static_block, windows_encoded_loader_cmd, PrevCounters,
-    LINUX_COLLECTOR_SCRIPT, POLL_BEGIN, POLL_END, STATIC_BEGIN, STATIC_END,
-    WINDOWS_COLLECTOR_SCRIPT, WINDOWS_SCRIPT_EOF,
+    linux_exec_cmd, parse_poll_block, parse_static_block, windows_encoded_loader_cmd, PrevCounters,
+    POLL_BEGIN, POLL_END, STATIC_BEGIN, STATIC_END, WINDOWS_COLLECTOR_SCRIPT, WINDOWS_SCRIPT_EOF,
 };
 use crate::models::{
     AuthType, ConnectionStatus, DetectedOs, HistoryPoint, OsHint, RuntimeJumpHost,
@@ -740,15 +739,11 @@ impl PersistentCollector {
                     .map_err(|e| format!("下发 Windows 采集脚本失败: {e}"))?;
             }
             _ => {
+                let cmd = linux_exec_cmd();
                 channel
-                    .exec(true, "/bin/sh -s")
+                    .exec(true, cmd.as_str())
                     .await
                     .map_err(|e| format!("启动远程 /bin/sh 采集通道失败: {e}"))?;
-                let script = format!("{}\n", LINUX_COLLECTOR_SCRIPT);
-                channel
-                    .data(script.as_bytes())
-                    .await
-                    .map_err(|e| format!("下发 Linux 采集脚本失败: {e}"))?;
             }
         }
 

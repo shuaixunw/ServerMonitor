@@ -10,6 +10,11 @@ pub const STATIC_END: &str = "===SM_STATIC_END===";
 pub const POLL_BEGIN: &str = "===SM_POLL_BEGIN===";
 pub const POLL_END: &str = "===SM_POLL_END===";
 
+pub fn linux_exec_cmd() -> String {
+    let escaped = LINUX_COLLECTOR_SCRIPT.replace('\'', "'\"'\"'");
+    format!("/bin/sh -c '{escaped}'")
+}
+
 /// Ultra-lightweight persistent POSIX shell collector for Linux.
 /// Runs inside ONE persistent `/bin/sh -s` channel (zero SSH reconnects, zero agent install).
 /// Only reads `/proc/*` via shell builtins + `df -kPl` (+ `nvidia-smi` ONLY if detected once at start).
@@ -17,6 +22,7 @@ pub const LINUX_COLLECTOR_SCRIPT: &str = r#"
 export LC_ALL=C
 NV_BIN=""
 AMD_SYSFS=0
+AMD_NAME=""
 
 sm_static() {
   printf '===SM_STATIC_BEGIN===\n'
@@ -57,6 +63,19 @@ sm_static() {
   for d in /sys/class/drm/card[0-9]*/device/gpu_busy_percent; do
     if [ -r "$d" ]; then AMD_SYSFS=1; break; fi
   done
+  if [ "$AMD_SYSFS" = "1" ]; then
+    if command -v amd-smi >/dev/null 2>&1; then
+      AMD_NAME=$(amd-smi static --asic 2>/dev/null | sed -n 's/.*MARKET_NAME:[[:space:]]*//p' | head -n 1)
+    fi
+    if [ -z "$AMD_NAME" ]; then
+      for p in /sys/class/drm/card[0-9]*/device/product_name; do
+        if [ -r "$p" ]; then
+          read -r AMD_NAME < "$p" 2>/dev/null
+          [ -n "$AMD_NAME" ] && break
+        fi
+      done
+    fi
+  fi
   if [ -n "$NV_BIN" ]; then
     printf 'HAS_NVIDIA=1\n'
   else
@@ -117,14 +136,22 @@ sm_poll() {
     IDX=0
     for c in /sys/class/drm/card[0-9]*/device; do
       if [ -r "$c/gpu_busy_percent" ]; then
-        BUSY=0; USED=0; TOT=0; TEMP=""
+        BUSY=0; USED=0; TOT=0; TEMP=""; PWR=""; PCAP=""
         read -r BUSY < "$c/gpu_busy_percent" 2>/dev/null
         [ -r "$c/mem_info_vram_used" ] && read -r USED < "$c/mem_info_vram_used" 2>/dev/null
         [ -r "$c/mem_info_vram_total" ] && read -r TOT < "$c/mem_info_vram_total" 2>/dev/null
-        for t in "$c"/hwmon/hwmon*/temp1_input; do
-          if [ -r "$t" ]; then read -r TEMP < "$t" 2>/dev/null; break; fi
+        for t in "$c"/hwmon/hwmon*/temp1_input "$c"/hwmon/hwmon*/temp2_input "$c"/hwmon/hwmon*/temp3_input; do
+          if [ -r "$t" ]; then read -r TEMP < "$t" 2>/dev/null; [ -n "$TEMP" ] && break; fi
         done
-        printf 'AMD|%s|AMD GPU %s|%s|%s|%s|%s\n' "$IDX" "$IDX" "$BUSY" "$USED" "$TOT" "$TEMP"
+        for pw in "$c"/hwmon/hwmon*/power1_average "$c"/hwmon/hwmon*/power1_input; do
+          if [ -r "$pw" ]; then read -r PWR < "$pw" 2>/dev/null; [ -n "$PWR" ] && break; fi
+        done
+        for pc in "$c"/hwmon/hwmon*/power1_cap; do
+          if [ -r "$pc" ]; then read -r PCAP < "$pc" 2>/dev/null; [ -n "$PCAP" ] && break; fi
+        done
+        GNAME="$AMD_NAME"
+        [ -z "$GNAME" ] && GNAME="AMD GPU $IDX"
+        printf 'AMD|%s|%s|%s|%s|%s|%s|%s|%s\n' "$IDX" "$GNAME" "$BUSY" "$USED" "$TOT" "$TEMP" "$PWR" "$PCAP"
         IDX=$((IDX + 1))
       fi
     done
@@ -935,7 +962,7 @@ fn parse_nvidia_csv(line: &str) -> Option<GpuMetrics> {
 }
 
 fn parse_amd_line(line: &str) -> Option<GpuMetrics> {
-    // AMD|idx|name|busy_pct|vram_used_bytes|vram_total_bytes|temp_millic
+    // AMD|idx|name|busy_pct|vram_used_bytes|vram_total_bytes|temp_millic|power_uw|power_cap_uw
     let parts: Vec<&str> = line.split('|').map(|s| s.trim()).collect();
     if parts.len() < 5 {
         return None;
@@ -956,6 +983,14 @@ fn parse_amd_line(line: &str) -> Option<GpuMetrics> {
         .get(5)
         .and_then(|s| s.parse::<f64>().ok())
         .map(|mc| round1(mc / 1000.0));
+    let power_w = parts
+        .get(6)
+        .and_then(|s| s.parse::<f64>().ok())
+        .map(|uw| round1(uw / 1_000_000.0));
+    let power_limit_w = parts
+        .get(7)
+        .and_then(|s| s.parse::<f64>().ok())
+        .map(|uw| round1(uw / 1_000_000.0));
 
     Some(GpuMetrics {
         index,
@@ -966,8 +1001,8 @@ fn parse_amd_line(line: &str) -> Option<GpuMetrics> {
         mem_total_mb: round1(mem_total_mb),
         mem_percent,
         temp_c,
-        power_w: None,
-        power_limit_w: None,
+        power_w,
+        power_limit_w,
     })
 }
 
