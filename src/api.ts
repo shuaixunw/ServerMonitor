@@ -59,6 +59,10 @@ export async function updateSettings(
   return invoke<AppSettings>("update_settings", { settings });
 }
 
+export async function hideToTray(): Promise<void> {
+  return invoke<void>("hide_to_tray");
+}
+
 export async function refreshAllNow(): Promise<void> {
   return invoke<void>("refresh_all_now");
 }
@@ -94,6 +98,17 @@ export async function onMetricsUpdate(
     return () => {};
   }
   return listen<ServerMetricsSnapshot>("metrics:update", (ev) => {
+    cb(ev.payload);
+  });
+}
+
+export async function onSettingsUpdated(
+  cb: (settings: AppSettings) => void
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) {
+    return () => {};
+  }
+  return listen<AppSettings>("settings:updated", (ev) => {
     cb(ev.payload);
   });
 }

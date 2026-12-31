@@ -199,6 +199,8 @@ pub struct AppSettings {
     pub always_on_top: bool,
     #[serde(default)]
     pub compact_mode: bool,
+    #[serde(default = "default_true")]
+    pub minimize_to_tray: bool,
 }
 
 fn default_poll_interval() -> u64 {
@@ -212,6 +214,7 @@ impl Default for AppSettings {
             default_expanded: false,
             always_on_top: false,
             compact_mode: false,
+            minimize_to_tray: true,
         }
     }
 }

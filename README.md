@@ -22,7 +22,7 @@ An ultra-lightweight Windows desktop application (built with **Tauri v2 + Rust `
 - **Scalable Multi-Server UI**
   - Smooth vertically scrollable server list with **Standard / Compact** density modes
   - Click any server card to **expand a detailed dropdown drawer** with system metadata, trend charts, per-GPU cards, disks, and NIC breakdown
-  - Quick refresh interval selector (**5s / 7s / 10s** + custom 3–60s), instant refresh, pause/resume per host, group tags, search & status filter, custom ordering, and always-on-top pin
+  - Quick refresh interval selector (**5s / 7s / 10s** + custom 3–60s), instant refresh, pause/resume per host, group tags, search & status filter, custom ordering, always-on-top pin, and **minimize to system tray** (with live cluster status tooltip and tray context menu)
 - **Convenient & Secure SSH Management**
   - Supports **SSH Private Keys** (with optional passphrase), **Password** (with `keyboard-interactive` fallback), and **ProxyJump / Bastion** hosts
   - Built-in **Test SSH Connection** diagnostics before saving
@@ -31,7 +31,7 @@ An ultra-lightweight Windows desktop application (built with **Tauri v2 + Rust `
 
 ## Download & Run
 
-Download the standalone `ServerMonitor-v1.0.0-win-x64.exe` from the [Releases](https://github.com/shuaixunw/ServerMonitor/releases) page and double-click to run (Windows 10/11 with WebView2 runtime).
+Download the standalone `ServerMonitor-v1.1.0-win-x64.exe` from the [Releases](https://github.com/shuaixunw/ServerMonitor/releases) page and double-click to run (Windows 10/11 with WebView2 runtime).
 
 ## Build from Source
 

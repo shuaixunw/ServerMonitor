@@ -22,7 +22,7 @@
 - **多服务器管理与下拉展示**
   - 垂直滚动列表（下拉条）支持流畅浏览数十台服务器，并提供**标准 / 紧凑视图**切换
   - 点击任意服务器卡片即可**下拉展开详情面板**，查看完整系统信息、趋势曲线、多 GPU 卡片、全部分区与网卡明细
-  - 支持 **5s / 7s / 10s** 快捷刷新间隔（支持 3–60 秒自定义）、立即刷新、单台暂停/恢复、分组筛选、搜索、排序、窗口置顶
+  - 支持 **5s / 7s / 10s** 快捷刷新间隔（支持 3–60 秒自定义）、立即刷新、单台暂停/恢复、分组筛选、搜索、排序、窗口置顶以及**最小化到系统托盘**（托盘悬停显示实时在线数与平均 CPU，右键可快速显示/刷新/开关托盘驻留/退出）
 - **安全与便捷配置**
   - 支持 **SSH 私钥（含口令）**、**密码（含 keyboard-interactive 回退）** 与 **跳板机 (ProxyJump / Bastion)**
   - 支持保存前 **测试 SSH 连接** 与一键 **从本机 `~/.ssh/config` 批量导入**
@@ -30,7 +30,7 @@
 
 ## 下载使用
 
-前往 [Releases](https://github.com/shuaixunw/ServerMonitor/releases) 下载独立单文件 `ServerMonitor-v1.0.0-win-x64.exe`，双击即可运行（需 Windows 10/11 系统自带的 WebView2 运行时）。
+前往 [Releases](https://github.com/shuaixunw/ServerMonitor/releases) 下载独立单文件 `ServerMonitor-v1.1.0-win-x64.exe`，双击即可运行（需 Windows 10/11 系统自带的 WebView2 运行时）。
 
 ## 从源码编译
 

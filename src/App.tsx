@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
+  ArrowDownToLine,
   ChevronsDownUp,
   ChevronsUpDown,
   FileCode,
   Layers,
   LayoutList,
+  PanelBottomClose,
   Pin,
   PinOff,
   Plus,
@@ -21,8 +23,10 @@ import {
   getAllSnapshots,
   getAppConfig,
   getConfigPath,
+  hideToTray,
   isTauriRuntime,
   onMetricsUpdate,
+  onSettingsUpdated,
   refreshAllNow,
   reorderServers,
   saveServer,
@@ -50,6 +54,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   default_expanded: false,
   always_on_top: false,
   compact_mode: false,
+  minimize_to_tray: true,
 };
 
 export const App: React.FC = () => {
@@ -85,7 +90,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!inTauri) return;
 
-    let unlisten: (() => void) | null = null;
+    let unlistenMetrics: (() => void) | null = null;
+    let unlistenSettings: (() => void) | null = null;
     (async () => {
       try {
         const [cfg, snaps, path] = await Promise.all([
@@ -107,13 +113,17 @@ export const App: React.FC = () => {
       } catch (e) {
         console.error("Failed to initialize:", e);
       }
-      unlisten = await onMetricsUpdate((snap) => {
+      unlistenMetrics = await onMetricsUpdate((snap) => {
         setSnapshots((prev) => ({ ...prev, [snap.server_id]: snap }));
+      });
+      unlistenSettings = await onSettingsUpdated((nextSettings) => {
+        setSettings(nextSettings);
       });
     })();
 
     return () => {
-      if (unlisten) unlisten();
+      if (unlistenMetrics) unlistenMetrics();
+      if (unlistenSettings) unlistenSettings();
     };
   }, [inTauri]);
 
@@ -488,15 +498,41 @@ export const App: React.FC = () => {
             </button>
 
             {inTauri && (
-              <button
-                className={`tool-btn ${settings.always_on_top ? "active" : ""}`}
-                onClick={() =>
-                  persistSettings({ always_on_top: !settings.always_on_top })
-                }
-                title={settings.always_on_top ? "取消窗口置顶" : "窗口置顶"}
-              >
-                {settings.always_on_top ? <Pin size={14} /> : <PinOff size={14} />}
-              </button>
+              <>
+                <button
+                  className={`tool-btn ${settings.always_on_top ? "active" : ""}`}
+                  onClick={() =>
+                    persistSettings({ always_on_top: !settings.always_on_top })
+                  }
+                  title={settings.always_on_top ? "取消窗口置顶" : "窗口置顶"}
+                >
+                  {settings.always_on_top ? <Pin size={14} /> : <PinOff size={14} />}
+                </button>
+                <button
+                  className={`tool-btn ${
+                    settings.minimize_to_tray ? "active" : ""
+                  }`}
+                  onClick={() =>
+                    persistSettings({
+                      minimize_to_tray: !settings.minimize_to_tray,
+                    })
+                  }
+                  title={
+                    settings.minimize_to_tray
+                      ? "关闭/最小化时隐藏到系统托盘：已开启（点击切换）"
+                      : "关闭/最小化时隐藏到系统托盘：已关闭（点击切换）"
+                  }
+                >
+                  <PanelBottomClose size={14} />
+                </button>
+                <button
+                  className="tool-btn"
+                  onClick={() => hideToTray().catch(() => {})}
+                  title="立即最小化到系统托盘"
+                >
+                  <ArrowDownToLine size={14} />
+                </button>
+              </>
             )}
 
             <button

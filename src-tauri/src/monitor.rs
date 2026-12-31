@@ -368,6 +368,7 @@ async fn connect_and_monitor(
         };
 
         let _ = app.emit("metrics:update", &snap_to_emit);
+        update_tray_tooltip(app, snapshots).await;
 
         // Wait for next interval, refresh trigger, interval change, or cancellation
         let wait_secs = (*interval_rx.borrow()).clamp(3, 60);
@@ -864,6 +865,41 @@ async fn update_status(
         entry.clone()
     };
     let _ = app.emit("metrics:update", &snap);
+    update_tray_tooltip(app, snapshots).await;
+}
+
+async fn update_tray_tooltip(
+    app: &AppHandle,
+    snapshots: &Arc<RwLock<HashMap<String, ServerMetricsSnapshot>>>,
+) {
+    let Some(tray) = app.tray_by_id("main-tray") else {
+        return;
+    };
+    let map = snapshots.read().await;
+    let total = map.len();
+    if total == 0 {
+        let _ = tray.set_tooltip(Some("ServerMonitor - 远程服务器资源监控"));
+        return;
+    }
+    let mut online = 0usize;
+    let mut cpu_sum = 0.0f64;
+    for snap in map.values() {
+        if snap.status == ConnectionStatus::Online {
+            online += 1;
+            cpu_sum += snap.cpu.usage_percent;
+        }
+    }
+    let tooltip = if online > 0 {
+        format!(
+            "ServerMonitor · 在线 {}/{} · 平均 CPU {:.1}%",
+            online,
+            total,
+            cpu_sum / online as f64
+        )
+    } else {
+        format!("ServerMonitor · 在线 0/{}", total)
+    };
+    let _ = tray.set_tooltip(Some(&tooltip));
 }
 
 fn now_unix_ms() -> u64 {

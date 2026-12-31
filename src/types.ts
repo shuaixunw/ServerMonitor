@@ -69,6 +69,7 @@ export interface AppSettings {
   default_expanded: boolean;
   always_on_top: boolean;
   compact_mode: boolean;
+  minimize_to_tray: boolean;
 }
 
 export interface AppConfigView {
